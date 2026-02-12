@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Public Service Agency - All in One</title>
+    
+    <link rel="manifest" href="data:application/manifest+json,{'name':'Public Service Agency','short_name':'PSA','start_url':'.','display':'standalone','background_color':'#0047ff','theme_color':'#0047ff','icons':[{'src':'https://cdn-icons-png.flaticon.com/512/1063/1063376.png','sizes':'512x512','type':'image/png'}]}">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.1.3/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.1.3/firebase-database-compat.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;700;900&display=swap');
+        body { font-family: 'Poppins', sans-serif; background-color: #f0f4f8; }
+        
+        .premium-card { background: white; border-radius: 25px; transition: 0.4s; border: 1px solid #e2e8f0; position: relative; overflow: hidden; }
+        .premium-card:hover { transform: translateY(-10px); box-shadow: 0 20px 40px rgba(0,71,255,0.15); border-color: #3b82f6; }
+        
+        .install-popup { background: linear-gradient(135deg, #f59e0b, #ef4444); animation: bounce 2s infinite; }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+
+        #chatBox { display: none; position: fixed; bottom: 100px; right: 20px; width: 350px; height: 500px; z-index: 5000; border-radius: 30px; flex-direction: column; background: white; box-shadow: 0 25px 50px rgba(0,0,0,0.2); border: 2px solid #3b82f6; }
+        .admin-msg { background: #e2e8f0; color: #1e293b; align-self: flex-start; border-radius: 15px 15px 15px 0; }
+        .user-msg { background: #3b82f6; color: white; align-self: flex-end; border-radius: 15px 15px 0 15px; }
+    </style>
+</head>
+<body>
+
+    <header class="bg-blue-700 p-5 sticky top-0 z-[4000] flex justify-between items-center shadow-xl">
+        <div class="flex items-center gap-3">
+            <div class="bg-white text-blue-700 px-3 py-1 rounded-lg font-black text-xl shadow-md">PSA</div>
+            <div>
+                <h1 class="text-white font-black text-lg leading-tight uppercase tracking-tighter">Public Service Agency</h1>
+                <p class="text-[9px] text-blue-200 font-bold uppercase tracking-widest">Premium Service Provider 2026</p>
+            </div>
+        </div>
+        <button id="pwaBtn" class="install-popup text-white px-4 py-2 rounded-full text-[10px] font-black hidden shadow-lg">INSTALL APP</button>
+    </header>
+
+    <div id="downloadBar" class="p-4 hidden">
+        <button onclick="installApp()" class="w-full bg-gradient-to-r from-blue-600 to-blue-800 text-white py-5 rounded-[25px] font-black text-sm shadow-2xl flex items-center justify-center gap-3 active:scale-95 transition">
+            <span class="text-xl">📲</span> CLICK TO DOWNLOAD PSA APP
+        </button>
+    </div>
+
+    <div class="p-5">
+        <div class="relative bg-white rounded-[30px] p-2 shadow-inner border-2 border-blue-100 flex items-center">
+            <input type="text" id="searchInput" onkeyup="searchCat()" placeholder="কি খুঁজছেন? (যেমন: জমি, বউ, চাকরি, অ্যাম্বুলেন্স...)" class="w-full p-4 outline-none font-bold text-gray-700 bg-transparent">
+            <button class="bg-blue-600 text-white p-4 rounded-[25px] font-black shadow-lg">SEARCH</button>
+        </div>
+    </div>
+
+    <div id="grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-5 p-5 pb-32">
+        </div>
+
+    <button onclick="openChat()" class="fixed bottom-8 right-8 bg-blue-600 text-white p-5 rounded-full shadow-2xl z-[4500] flex items-center gap-2 active:scale-90 transition border-4 border-white">
+        <img src="https://cdn-icons-png.flaticon.com/512/134/134914.png" class="w-6 h-6 invert">
+        <span class="font-black text-xs uppercase">Help Center</span>
+    </button>
+
+    <div id="chatBox">
+        <div class="bg-blue-700 p-5 text-white flex justify-between items-center rounded-t-[28px]">
+            <div class="flex items-center gap-2">
+                <div class="w-3 h-3 bg-green-400 rounded-full animate-ping"></div>
+                <span class="font-black text-xs uppercase">PSA Live Support</span>
+            </div>
+            <button onclick="openChat()" class="text-xl">✕</button>
+        </div>
+        <div id="chatMessages" class="flex-1 p-5 overflow-y-auto flex flex-col gap-3 bg-slate-50"></div>
+        <div class="p-4 border-t bg-white rounded-b-[28px] flex gap-2">
+            <input type="text" id="chatInput" placeholder="এখানে মেসেজ লিখুন..." class="flex-1 p-4 bg-gray-100 rounded-2xl outline-none text-sm">
+            <button onclick="sendMsg('Customer')" class="bg-blue-600 text-white px-6 rounded-2xl font-black">➤</button>
+        </div>
+    </div>
+
+    <div id="adminPanel" class="fixed inset-0 bg-[#0f172a] z-[6000] p-6 hidden overflow-y-auto">
+        <div class="flex justify-between items-center mb-8 bg-slate-800 p-5 rounded-3xl border border-slate-700">
+            <h2 class="text-blue-400 font-black text-xl uppercase italic">PSA Admin Panel</h2>
+            <button onclick="location.reload()" class="bg-red-500 text-white px-5 py-2 rounded-xl text-xs font-bold">LOGOUT</button>
+        </div>
+
+        <div class="bg-slate-800 p-6 rounded-3xl mb-8 border border-blue-500/20">
+            <h3 class="text-white text-xs font-bold mb-4 uppercase opacity-50">Customer Messages</h3>
+            <div id="adminChatView" class="h-48 overflow-y-auto bg-slate-900 p-4 rounded-2xl mb-4 text-[11px] text-blue-200"></div>
+            <div class="flex gap-2">
+                <input type="text" id="adminReply" placeholder="Reply to customer..." class="flex-1 p-4 bg-slate-700 text-white rounded-2xl">
+                <button onclick="sendMsg('Admin')" class="bg-green-600 text-white px-8 rounded-2xl font-black">SEND</button>
+            </div>
+        </div>
+
+        <div id="orderList" class="space-y-4 pb-20"></div>
+    </div>
+
+    <div id="bookingModal" class="fixed inset-0 bg-black/90 hidden z-[5500] flex items-center justify-center p-6 backdrop-blur-xl">
+        <div class="bg-white w-full max-w-sm rounded-[45px] p-8 shadow-2xl border-b-8 border-blue-600">
+            <h2 id="modalTitle" class="text-2xl font-black text-blue-700 mb-6 uppercase border-b pb-4 italic"></h2>
+            <div class="space-y-4">
+                <input type="text" id="uName" placeholder="আপনার নাম" class="w-full p-4 bg-gray-50 rounded-2xl border focus:border-blue-500 outline-none font-bold">
+                <input type="number" id="uPhone" placeholder="মোবাইল নম্বর" class="w-full p-4 bg-gray-50 rounded-2xl border focus:border-blue-500 outline-none font-bold">
+                <input type="text" id="uAddress" placeholder="বর্তমান ঠিকানা" class="w-full p-4 bg-gray-50 rounded-2xl border focus:border-blue-500 outline-none font-bold">
+                <button onclick="submitOrder()" class="w-full bg-blue-700 text-white py-5 rounded-[25px] font-black text-lg shadow-xl uppercase tracking-widest active:scale-95 transition">Confirm Service</button>
+                <button onclick="closeModal()" class="w-full text-gray-400 font-bold mt-2">এখনই না</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Firebase Config
+        const firebaseConfig = {
+            apiKey: "AIzaSyATxne5IejhbvXQ4nRAI_ggfR1LzSrx1Fo",
+            authDomain: "sasta-bazaar-5a1f6.firebaseapp.com",
+            databaseURL: "https://sasta-bazaar-5a1f6-default-rtdb.firebaseio.com",
+            projectId: "sasta-bazaar-5a1f6",
+            storageBucket: "sasta-bazaar-5a1f6.firebasestorage.app",
+            messagingSenderId: "109171472455",
+            appId: "1:109171472455:web:e1a20952f4bcb56e0a5962"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        // 100 Unique Categories
+        const categories = [
+            {n: "গাড়ি ভাড়া (Car Rent)", i: "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?w=300"},
+            {n: "চাকরি চাই (Company Jobs)", i: "https://images.unsplash.com/photo-1586281380349-632531db7ed4?w=300"},
+            {n: "বউ দরকার (Marriage Partner)", i: "https://images.unsplash.com/photo-1583939003579-730e3918a45a?w=300"},
+            {n: "বর দরকার (Groom Needed)", i: "https://images.unsplash.com/photo-1515934751635-c81c6bc9a2d8?w=300"},
+            {n: "সেক্স পার্টনার (Adult 18+)", i: "https://images.unsplash.com/photo-1518131394553-c5982075077e?w=300"},
+            {n: "ঘর ভাড়া (House Rent)", i: "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=300"},
+            {n: "জমি কেনাবেচা (Land Sale)", i: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=300"},
+            {n: "ইলেকট্রিশিয়ান (Electrician)", i: "https://images.unsplash.com/photo-1621905251918-48416bd8575a?w=300"},
+            {n: "প্লাম্বার (Plumber)", i: "https://images.unsplash.com/photo-1585704032915-c3400ca199e7?w=300"},
+            {n: "হোটেল জব (Hotel Jobs)", i: "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=300"},
+            {n: "অ্যাম্বুলেন্স (Ambulance)", i: "https://images.unsplash.com/photo-1587748868242-159de474d9d7?w=300"},
+            {n: "বিজনেজ প্ল্যান (Business)", i: "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=300"},
+            {n: "মার্কেটিং সেলস (Sales)", i: "https://images.unsplash.com/photo-1557804506-669a67965ba0?w=300"},
+            {n: "পিজি ভাড়া (PG Rent)", i: "https://images.unsplash.com/photo-1555854816-808ca480000d?w=300"},
+            {n: "ইভেন্ট প্ল্যানার (Events)", i: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=300"},
+            {n: "চাকর দরকার (Servant)", i: "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=300"},
+            {n: "বডিগার্ড (Security)", i: "https://images.unsplash.com/photo-1582139329536-e7284fece509?w=300"},
+            {n: "রান্নার লোক (Cook)", i: "https://images.unsplash.com/photo-1556910103-1c02745aae4d?w=300"},
+            {n: "আইয়া (Baby Care)", i: "https://images.unsplash.com/photo-1581578731548-c64695ce6958?w=300"},
+            {n: "ড্রাইভার ফুল টাইম", i: "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?w=300"}
+        ];
+
+        // Adding more unique services to reach 100
+        const extraNames = ["সুইমিং ট্রেইনার", "মডেলিং জব", "এসি মেরামত", "বিয়ে ফটোগ্রাফার", "ল ফার্ম সার্ভিস", "পাসপোর্ট এজেন্ট", "কার ওয়াস", "ফার্মাসিস্ট", "কম্পিউটার ট্রেইনার", "জিম ইন্সট্রাক্টর", "রং মিস্ত্রি", "জেনারেটর মেকানিক", "ডিজিটাল মার্কেটিং", "সফটওয়্যার ডেভেলপার", "গ্রাফিক্স ডিজাইনার", "ভিসা এসিস্ট্যান্ট", "বিয়ে বাড়ি ডেকোরেশন", "ক্যাটারিং সার্ভিস", "মিউজিক ব্যান্ড", "টিউটর (বাসায় গিয়া পড়া)", "জ্যোতিষী সার্ভিস", "ডিজে বুকিং", "গার্ডেনিং সার্ভিস", "বাসার ফার্নিচার পলিশ", "গাড়ি মেকানিক", "অনলাইন ইনকাম গাইড", "ইউটিউব প্রমোশন", "ফেসবুক এডস সার্ভিস", "ম্যাসেজ থেরাপি", "ফিজিওথেরাপি", "বিয়ে বাড়ি লাইটিং", "ড্রাইভার পার্ট টাইম", "ডেলিভারি পার্টনার", "নিরাপদ বিনিয়োগ", "স্টক মার্কেট গাইড", "পুরানো মাল কেনাবেচা", "মোবাইল মেরামত", "ল্যাপটপ রিপেয়ার", "কারপেন্টার (কাঠ মিস্ত্রি)", "টাইলস মিস্ত্রি", "আরবি শিক্ষক", "লাইফ কোচ", "ব্লাড ডোনার গ্রুপ", "প্রপার্টি ম্যানেজমেন্ট", "ট্যুর গাইড", "হোটেল বুকিং হেল্প", "পার্টি ডেকোরেটর", "বাস ক্লিনিং", "সুপার শপ স্টাফ", "শোরুম এসিস্ট্যান্ট", "কল সেন্টার জব", "বিপিও সার্ভিস", "ম্যানেজার নিয়োগ", "হিসাব রক্ষক", "টাইপিস্ট সার্ভিস", "অনুবাদ (Translation)", "অ্যাপার্টমেন্ট গার্ড", "বাইক রাইডার", "খাবার ডেলিভারি", "কেক ডেলিভারি", "গিফট শপ হেল্প", "বিউটিশিয়ান সার্ভিস", "বিয়ে বাড়ি গয়না", "বরের গাড়ি সাজানো", "পারলার হোম সার্ভিস", "স্কুল ব্যাগ সাপ্লাই", "বই খাতা সাপ্লাই", "ফ্রিজ মেরামত", "ওয়াশিং মেশিন ঠিক করা", "ওভেন মেরামত", "টিভি টেকনিশিয়ান", "ইন্টারনেট সার্ভিসিং", "ডিস লাইন হেল্প", "সোফা ক্লিনিং", "কার্পেট ওয়াশ", "পোস্টার ডিজাইন", "ভিডিও এডিটর", "ইউটিউবার পার্টনার", "হ্যান্ডিম্যান সার্ভিস", "বোরিং মিস্ত্রি"];
+
+        extraNames.forEach(n => categories.push({n: n, i: `https://loremflickr.com/300/300/service?lock=${n.length}`}));
+
+        function render(list) {
+            const grid = document.getElementById('grid');
+            grid.innerHTML = "";
+            list.forEach(c => {
+                grid.innerHTML += `
+                <div class="premium-card p-3" onclick="openBooking('${c.n}')">
+                    <img src="${c.i}" class="w-full h-32 object-cover rounded-2xl mb-3 bg-gray-100">
+                    <p class="font-bold text-[10px] text-gray-800 text-center uppercase leading-tight">${c.n}</p>
+                    <div class="mt-2 bg-blue-50 text-blue-600 text-[8px] font-black text-center py-1 rounded-lg">PRO SERVICE</div>
+                </div>`;
+            });
+        }
+
+        // PWA Install Script
+        let installPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault(); installPrompt = e;
+            document.getElementById('pwaBtn').classList.remove('hidden');
+            document.getElementById('downloadBar').classList.remove('hidden');
+        });
+        function installApp() { if(installPrompt) installPrompt.prompt(); }
+        document.getElementById('pwaBtn').onclick = installApp;
+
+        // Real-time Chat Logic
+        function openChat() { 
+            const box = document.getElementById('chatBox');
+            box.style.display = (box.style.display === "flex") ? "none" : "flex"; 
+            if(box.style.display === "flex") syncChat();
+        }
+
+        function sendMsg(role) {
+            const input = role === 'Admin' ? document.getElementById('adminReply') : document.getElementById('chatInput');
+            const msg = input.value.trim();
+            if(!msg) return;
+            db.ref('psa_chat').push({ role: role, msg: msg, time: Date.now() });
+            input.value = "";
+        }
+
+        function syncChat() {
+            db.ref('psa_chat').on('value', snap => {
+                const chatArea = document.getElementById('chatMessages');
+                const adminArea = document.getElementById('adminChatView');
+                chatArea.innerHTML = ""; adminArea.innerHTML = "";
+                snap.forEach(c => {
+                    const d = c.val();
+                    const cls = d.role === 'Admin' ? 'admin-msg' : 'user-msg';
+                    chatArea.innerHTML += `<div class="${cls} px-4 py-2 max-w-[80%] text-[12px] font-bold shadow-sm">${d.msg}</div>`;
+                    adminArea.innerHTML += `<p class="mb-1 ${d.role==='Admin'?'text-green-400':'text-blue-300'}"><b>${d.role}:</b> ${d.msg}</p>`;
+                });
+                chatArea.scrollTop = chatArea.scrollHeight;
+                adminArea.scrollTop = adminArea.scrollHeight;
+            });
+        }
+
+        // Admin Auth
+        function adminAuth() {
+            const p = prompt("PSA Admin Password:");
+            if(p === "787648255") {
+                document.getElementById('adminPanel').classList.remove('hidden');
+                loadOrders();
+                syncChat();
+            }
+        }
+
+        function loadOrders() {
+            db.ref('psa_orders').on('value', snap => {
+                const list = document.getElementById('orderList');
+                list.innerHTML = "";
+                snap.forEach(c => {
+                    const d = c.val();
+                    list.innerHTML = `
+                    <div class="bg-slate-800 p-6 rounded-[35px] border-l-8 border-blue-500 shadow-xl">
+                        <p class="text-[10px] text-blue-400 font-black uppercase mb-2">${d.cat} • ${d.time}</p>
+                        <h3 class="text-white text-2xl font-black">${d.name}</h3>
+                        <p class="text-green-400 font-black text-2xl mt-1"><a href="tel:${d.phone}">📞 ${d.phone}</a></p>
+                        <p class="text-gray-400 text-xs mt-1 italic">📍 ${d.loc}</p>
+                        <button onclick="delOrder('${c.key}')" class="mt-4 w-full bg-red-600/20 text-red-500 py-4 rounded-2xl font-black text-xs border border-red-500/30">DELETE ORDER</button>
+                    </div>` + list.innerHTML;
+                });
+            });
+        }
+        function delOrder(k) { if(confirm("Confirm Delete?")) db.ref('psa_orders/'+k).remove(); }
+
+        // Booking Logic
+        let selectedCat = "";
+        function openBooking(cat) { selectedCat = cat; document.getElementById('modalTitle').innerText = cat; document.getElementById('bookingModal').classList.remove('hidden'); }
+        function closeModal() { document.getElementById('bookingModal').classList.add('hidden'); }
+
+        function submitOrder() {
+            const n = document.getElementById('uName').value, p = document.getElementById('uPhone').value, a = document.getElementById('uAddress').value;
+            if(!n || !p) return alert("Fill Name & Phone!");
+            db.ref('psa_orders/' + Date.now()).set({ name:n, phone:p, loc:a, cat:selectedCat, time:new Date().toLocaleString() })
+            .then(() => { alert("Order Sent! PSA will contact you."); closeModal(); });
+        }
+
+        function searchCat() {
+            const q = document.getElementById('searchInput').value.toLowerCase();
+            render(categories.filter(c => c.n.toLowerCase().includes(q)));
+        }
+
+        window.onload = () => render(categories);
+    </script>
+</body>
+</html>
